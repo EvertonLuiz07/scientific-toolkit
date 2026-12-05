@@ -1,0 +1,15 @@
+# Rust
+target/
+
+# Editors / OS
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Misc
+*.log
+.env
