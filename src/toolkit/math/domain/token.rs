@@ -151,10 +151,20 @@ impl Token {
         matches!(self, Self::Number(_) | Self::Variable(_) | Self::Cons(_))
     }
 
+    pub fn is_assign(&self) -> bool {
+        matches!(self, Self::Equals)
+    }
+
     pub fn is_unary_context(prev: Option<&Token>) -> bool {
         match prev {
             None => true,
-            Some(n) => n.is_bracket_open() || n.is_comma() || n.is_operator() || n.is_paren_open(),
+            Some(n) => {
+                n.is_bracket_open()
+                    || n.is_comma()
+                    || n.is_operator()
+                    || n.is_paren_open()
+                    || n.is_assign()
+            }
         }
     }
 

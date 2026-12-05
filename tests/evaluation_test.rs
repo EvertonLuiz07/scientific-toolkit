@@ -119,4 +119,45 @@ mod tests {
     fn matrix_function_on_scalar_is_error() {
         assert!(eval("determinant(3)").is_err());
     }
+
+    #[test]
+    fn assignment_stores_value_in_context() {
+        let mut ctx = Context::new();
+        let v = eval_with("x = 5", &mut ctx).unwrap();
+        assert_eq!(v, Value::Number(5.0));
+        assert_eq!(ctx.get("x"), Some(&Value::Number(5.0)));
+    }
+
+    #[test]
+    fn assigned_variable_is_usable_in_next_expression() {
+        let mut ctx = Context::new();
+        eval_with("x = 5", &mut ctx).unwrap();
+        assert_eq!(eval_with("x * 2", &mut ctx).unwrap(), Value::Number(10.0));
+    }
+
+    #[test]
+    fn chained_assignment_is_right_associative() {
+        let mut ctx = Context::new();
+        eval_with("a = b = 3", &mut ctx).unwrap();
+        assert_eq!(ctx.get("a"), Some(&Value::Number(3.0)));
+        assert_eq!(ctx.get("b"), Some(&Value::Number(3.0)));
+    }
+
+    #[test]
+    fn assignment_with_negative_value() {
+        let mut ctx = Context::new();
+        eval_with("x = -5", &mut ctx).unwrap();
+        assert_eq!(ctx.get("x"), Some(&Value::Number(-5.0)));
+    }
+
+    #[test]
+    fn assigning_to_constant_is_error() {
+        assert!(eval("pi = 3").is_err());
+        assert!(eval("e = 5").is_err());
+    }
+
+    #[test]
+    fn assignment_without_value_is_error() {
+        assert!(eval("x =").is_err());
+    }
 }

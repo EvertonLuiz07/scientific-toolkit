@@ -17,15 +17,26 @@ impl Parser {
             .map_err(DomainError::generic)?;
 
         let tokens = Lexer::tokenize(expression.as_str())?;
+        Self::parse_tokens(&tokens)
+    }
 
-        MathValidator::validate_expression(&tokens)?;
+    fn parse_tokens(tokens: &[Token]) -> Result<Node, DomainError> {
+        if let [Token::Variable(name), Token::Equals, rest @ ..] = tokens {
+            if rest.is_empty() {
+                return Err(DomainError::generic("Assignment without a value"));
+            }
+            let value = Self::parse_tokens(rest)?;
+            return Ok(Node::Assign(name.clone(), Box::new(value)));
+        };
+
+        MathValidator::validate_expression(tokens)?;
 
         let mut operators: Vec<Token> = Vec::new();
         let mut nodes: Vec<Node> = Vec::new();
 
         let mut prev: Option<&Token> = None;
 
-        for token in &tokens {
+        for token in tokens {
             Self::process_token(token, prev, &mut operators, &mut nodes)?;
             prev = Some(token);
         }

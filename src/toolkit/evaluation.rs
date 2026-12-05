@@ -89,6 +89,11 @@ impl Node {
                 }
             },
             Node::Matrix(m) => Ok(Value::Matrix(m.clone())),
+            Node::Assign(name, expr) => {
+                let val = expr.evaluate(ctx)?;
+                ctx.set(name.clone(), val.clone());
+                Ok(val)
+            }
         }
     }
 }

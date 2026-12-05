@@ -11,6 +11,7 @@ impl MathValidator {
             return Err(DomainError::generic("List cannot be empty"));
         }
 
+        Self::validate_no_stray_equals(tokens)?;
         Self::validate_paren(tokens)?;
         Self::validate_brackets(tokens)?;
         Self::validate_operator_sequence(tokens)?;
@@ -18,6 +19,14 @@ impl MathValidator {
         Self::validate_borders(tokens)?;
         Self::validate_func(tokens)?;
 
+        Ok(())
+    }
+    fn validate_no_stray_equals(tokens: &[Token]) -> Result<(), DomainError> {
+        if tokens.iter().any(|t| matches!(t, Token::Equals)) {
+            return Err(DomainError::generic(
+                "Assignment is only allowed as [variable = expression] at the start of an expression",
+            ));
+        }
         Ok(())
     }
 

@@ -14,4 +14,5 @@ pub enum Node {
     LogicalOp(LogicalOperators, Box<Node>, Box<Node>),
     Function(Function, Vec<Node>),
     Matrix(Matrix),
+    Assign(String, Box<Node>),
 }

@@ -577,4 +577,24 @@ mod tests {
         ];
         assert!(MathValidator::validate_expression(&tokens).is_ok());
     }
+
+    #[test]
+    fn equals_anywhere_is_error() {
+        // x = 3  -- the parser strips the assignment prefix before validating
+        let tokens = vec![Token::Variable("x".into()), Token::Equals, num(3.0)];
+        assert!(MathValidator::validate_expression(&tokens).is_err());
+    }
+
+    #[test]
+    fn equals_in_the_middle_is_error() {
+        // 1 + x = 2
+        let tokens = vec![
+            num(1.0),
+            op(Operator::Addition),
+            Token::Variable("x".into()),
+            Token::Equals,
+            num(2.0),
+        ];
+        assert!(MathValidator::validate_expression(&tokens).is_err());
+    }
 }

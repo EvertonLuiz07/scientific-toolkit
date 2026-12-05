@@ -1,6 +1,6 @@
 # scientific_toolkit
 
-A scientific expression toolkit written in Rust. It tokenizes, validates and parses mathematical expressions into a typed Abstract Syntax Tree (AST), and evaluates them with support for variables.
+A scientific expression toolkit written in Rust. It tokenizes, validates and parses mathematical expressions into a typed Abstract Syntax Tree (AST), and evaluates them with support for variables and assignment.
 
 ## Features
 
@@ -11,6 +11,7 @@ A scientific expression toolkit written in Rust. It tokenizes, validates and par
 - Parser with operator precedence and associativity (right-associative exponentiation: `2^3^2 = 2^(3^2)`)
 - Typed AST
 - Evaluator with variables via `Context`
+- Assignment as a statement (`x = 5`, `a = b = 3`)
 
 ### Operators
 
@@ -68,6 +69,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+Assign variables inside expressions:
+
+```rust
+use scientific_toolkit::toolkit::evaluation::Context;
+use scientific_toolkit::toolkit::parsing::parser::Parser;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut ctx = Context::new();
+
+    Parser::parse("x = 5".to_string())?.evaluate(&mut ctx)?;
+    let value = Parser::parse("x * 2".to_string())?.evaluate(&mut ctx)?;
+    println!("{value:?}"); // Number(10.0)
+
+    Ok(())
+}
+```
+
 A fuller demo with many expressions:
 
 ```bash
@@ -78,6 +96,8 @@ cargo run --example demo
 
 Comparisons follow C semantics, not mathematical chaining. `5 > 3 > 1` is interpreted as `(5 > 3) > 1`, which is false.
 
+Assignment is only allowed at the start of an expression (`x = 5`); `1 + (x = 5)` is not supported.
+
 ## Roadmap
 
 - [x] Lexer
@@ -87,7 +107,7 @@ Comparisons follow C semantics, not mathematical chaining. `5 > 3 > 1` is interp
 - [x] Matrix functions (`determinant`, `transpose`, `inverse`)
 - [x] Evaluator inside the library
 - [x] Variables via `Context`
-- [ ] Assignment inside expressions (`x = 5`)
+- [x] Assignment inside expressions (`x = 5`)
 - [ ] Matrix literal parsing (`[[1, 2], [3, 4]]`)
 - [ ] Matrix arithmetic (`A + B`, `A * B`)
 
