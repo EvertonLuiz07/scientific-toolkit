@@ -1,6 +1,6 @@
 # scientific_toolkit
 
-A scientific expression toolkit written in Rust. It tokenizes, validates and parses mathematical expressions into a typed Abstract Syntax Tree (AST), and evaluates them with support for variables and assignment.
+A scientific expression toolkit written in Rust. It tokenizes, validates and parses mathematical expressions into a typed Abstract Syntax Tree (AST), and evaluates them with support for variables, assignment and matrices.
 
 ## Features
 
@@ -12,6 +12,7 @@ A scientific expression toolkit written in Rust. It tokenizes, validates and par
 - Typed AST
 - Evaluator with variables via `Context`
 - Assignment as a statement (`x = 5`, `a = b = 3`)
+- Matrix literals (`[1, 2, 3]`, `[[1, 2], [3, 4]]`) with expressions as elements
 
 ### Operators
 
@@ -34,10 +35,6 @@ A scientific expression toolkit written in Rust. It tokenizes, validates and par
 | Ternary | `clamp` `ifelse` `lerp` `hypot3d` `fma` |
 | Matrix  | `transpose` `determinant` `inverse` |
 
-### Matrix type
-
-A `Matrix` type with determinant, inverse and transpose.
-
 ## Usage
 
 Parse an expression into an AST:
@@ -52,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Evaluate an expression with variables:
+Evaluate expressions with variables, assignment and matrices:
 
 ```rust
 use scientific_toolkit::toolkit::evaluation::Context;
@@ -60,43 +57,32 @@ use scientific_toolkit::toolkit::parsing::parser::Parser;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut ctx = Context::new();
-    ctx.set_number("x", 3.0);
-
-    let value = Parser::parse("x * 2".to_string())?.evaluate(&mut ctx)?;
-    println!("{value:?}"); // Number(6.0)
-
-    Ok(())
-}
-```
-
-Assign variables inside expressions:
-
-```rust
-use scientific_toolkit::toolkit::evaluation::Context;
-use scientific_toolkit::toolkit::parsing::parser::Parser;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut ctx = Context::new();
+    ctx.set_number("g", 9.81);
 
     Parser::parse("x = 5".to_string())?.evaluate(&mut ctx)?;
-    let value = Parser::parse("x * 2".to_string())?.evaluate(&mut ctx)?;
-    println!("{value:?}"); // Number(10.0)
+    let a = Parser::parse("x * 2".to_string())?.evaluate(&mut ctx)?;
+    println!("{a:?}"); // Number(10.0)
+
+    Parser::parse("m = [[1, 2], [3, 4]]".to_string())?.evaluate(&mut ctx)?;
+    let det = Parser::parse("determinant(m)".to_string())?.evaluate(&mut ctx)?;
+    println!("{det:?}"); // Number(-2.0)
 
     Ok(())
 }
 ```
 
-A fuller demo with many expressions:
+More examples:
 
 ```bash
-cargo run --example demo
+cargo run --example demo        # many expressions
+cargo run --example variables   # variables, assignment and errors
 ```
 
 ## Notes
 
-Comparisons follow C semantics, not mathematical chaining. `5 > 3 > 1` is interpreted as `(5 > 3) > 1`, which is false.
-
-Assignment is only allowed at the start of an expression (`x = 5`); `1 + (x = 5)` is not supported.
+- Comparisons follow C semantics, not mathematical chaining. `5 > 3 > 1` is interpreted as `(5 > 3) > 1`, which is false.
+- Assignment is only allowed at the start of an expression (`x = 5`); `1 + (x = 5)` is not supported.
+- Matrix arithmetic (`A + B`, `A * B`) is not supported yet. Such expressions parse, and evaluation returns a clear error.
 
 ## Roadmap
 
@@ -107,8 +93,8 @@ Assignment is only allowed at the start of an expression (`x = 5`); `1 + (x = 5)
 - [x] Matrix functions (`determinant`, `transpose`, `inverse`)
 - [x] Evaluator inside the library
 - [x] Variables via `Context`
-- [x] Assignment inside expressions (`x = 5`)
-- [ ] Matrix literal parsing (`[[1, 2], [3, 4]]`)
+- [x] Assignment (`x = 5`)
+- [x] Matrix literal parsing (`[[1, 2], [3, 4]]`)
 - [ ] Matrix arithmetic (`A + B`, `A * B`)
 
 ### Planned modules
@@ -121,7 +107,7 @@ Ideas for modules built on top of this core (not started):
 
 ## Status
 
-Work in progress.
+Work in progress. 254 tests.
 
 ## Development
 

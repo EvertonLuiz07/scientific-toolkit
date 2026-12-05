@@ -3,7 +3,9 @@ use std::fmt::Display;
 
 use crate::toolkit::{
     errors::DomainError,
-    math::domain::{function::Function, logical_operators::LogicalOperators, value::Value},
+    math::domain::{
+        function::Function, logical_operators::LogicalOperators, matrix::Matrix, value::Value,
+    },
     parsing::tree::node::Node,
 };
 
@@ -88,11 +90,30 @@ impl Node {
                     func.eval_scalar(&values).map(Value::Number)
                 }
             },
-            Node::Matrix(m) => Ok(Value::Matrix(m.clone())),
             Node::Assign(name, expr) => {
                 let val = expr.evaluate(ctx)?;
                 ctx.set(name.clone(), val.clone());
                 Ok(val)
+            }
+            Node::MatrixLiteral(rows) => {
+                let n_rows = rows.len();
+                let n_cols = rows.first().map_or(0, |r| r.len());
+                let mut data = Vec::with_capacity(n_rows * n_cols);
+
+                for row in rows {
+                    if row.len() != n_cols {
+                        return Err(DomainError::generic(
+                            "Matrix rows must have the same length",
+                        ));
+                    }
+                    for element in row {
+                        let value = element.evaluate(ctx)?.as_number().ok_or_else(|| {
+                            DomainError::generic("Matrix elements must be numbers")
+                        })?;
+                        data.push(value);
+                    }
+                }
+                Ok(Value::Matrix(Matrix::new(n_rows, n_cols, data)?))
             }
         }
     }

@@ -1,6 +1,5 @@
 use crate::toolkit::math::domain::{
-    constant::Constant, function::Function, logical_operators::LogicalOperators, matrix::Matrix,
-    operator::Operator,
+    constant::Constant, function::Function, logical_operators::LogicalOperators, operator::Operator,
 };
 
 #[derive(Debug, PartialEq, Clone)]
@@ -13,6 +12,6 @@ pub enum Node {
     Operator(Operator, Box<Node>, Box<Node>),
     LogicalOp(LogicalOperators, Box<Node>, Box<Node>),
     Function(Function, Vec<Node>),
-    Matrix(Matrix),
+    MatrixLiteral(Vec<Vec<Node>>),
     Assign(String, Box<Node>),
 }

@@ -349,16 +349,6 @@ mod tests {
     // ---------- Regression: unimplemented bracket must fail, not pass silently ----------
 
     #[test]
-    fn matrix_literal_is_error_until_matrix_parser_exists() {
-        // This documents the CURRENT state: [] has no MatrixParser yet.
-        // Once this is implemented, this test will start failing
-        // (because it will stop returning an error) -- that is the signal to come back and update it
-        // with a success test that expects Node::Matrix.
-        let result = Parser::parse("[1,2]".to_string());
-        assert!(result.is_err());
-    }
-
-    #[test]
     fn unary_plus_is_treated_as_identity() {
         // 3 + +4  =>  3 + 4  (the unary '+' produces no node of its own, it is discarded)
         let node = parse("3 + +4");

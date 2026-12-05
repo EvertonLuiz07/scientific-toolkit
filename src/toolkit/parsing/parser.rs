@@ -28,17 +28,33 @@ impl Parser {
             let value = Self::parse_tokens(rest)?;
             return Ok(Node::Assign(name.clone(), Box::new(value)));
         };
+        Self::parse_expression(tokens)
+    }
 
+    fn parse_expression(tokens: &[Token]) -> Result<Node, DomainError> {
         MathValidator::validate_expression(tokens)?;
 
         let mut operators: Vec<Token> = Vec::new();
         let mut nodes: Vec<Node> = Vec::new();
-
         let mut prev: Option<&Token> = None;
+        let mut i = 0;
 
-        for token in tokens {
+        while i < tokens.len() {
+            let token = &tokens[i];
+
+            if token.is_bracket_open() {
+                let end = Self::find_matching_bracket(tokens, i)
+                    .ok_or_else(|| DomainError::generic("Unbalanced brackets"))?;
+                let rows = Self::parse_matrix_rows(&tokens[i + 1..end])?;
+                nodes.push(Node::MatrixLiteral(rows));
+                prev = Some(&tokens[end]);
+                i = end + 1;
+                continue;
+            }
+
             Self::process_token(token, prev, &mut operators, &mut nodes)?;
             prev = Some(token);
+            i += 1;
         }
 
         while !operators.is_empty() {
@@ -52,11 +68,85 @@ impl Parser {
             )));
         }
 
-        let node = nodes.pop_or_err("Failed to parse expression: no root node produced")?;
-
-        Ok(node)
+        nodes.pop_or_err("Failed to parse expression: no root node produced")
     }
 
+    fn find_matching_bracket(tokens: &[Token], open: usize) -> Option<usize> {
+        let mut depth = 0i32;
+        for (i, t) in tokens.iter().enumerate().skip(open) {
+            if t.is_bracket_open() {
+                depth += 1;
+            } else if t.is_bracket_close() {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(i);
+                }
+            }
+        }
+        None
+    }
+
+    /// Splits on commas that are not nested inside parentheses or brackets.
+    fn split_top_level(tokens: &[Token]) -> Result<Vec<&[Token]>, DomainError> {
+        let mut parts = Vec::new();
+        let mut depth = 0i32;
+        let mut start = 0;
+
+        for (i, t) in tokens.iter().enumerate() {
+            if t.is_paren_open() || t.is_bracket_open() {
+                depth += 1;
+            } else if t.is_paren_close() || t.is_bracket_close() {
+                depth -= 1;
+                if depth < 0 {
+                    return Err(DomainError::generic("Mismatched delimiters in matrix"));
+                }
+            } else if t.is_comma() && depth == 0 {
+                parts.push(&tokens[start..i]);
+                start = i + 1;
+            }
+        }
+        parts.push(&tokens[start..]);
+        Ok(parts)
+    }
+
+    fn is_bracket_literal(part: &[Token]) -> bool {
+        part.first().is_some_and(|t| t.is_bracket_open())
+            && Self::find_matching_bracket(part, 0) == Some(part.len() - 1)
+    }
+
+    fn parse_elements(tokens: &[Token]) -> Result<Vec<Node>, DomainError> {
+        Self::split_top_level(tokens)?
+            .into_iter()
+            .map(Self::parse_expression)
+            .collect()
+    }
+
+    /// `[1,2,3]` is one row; `[[1,2],[3,4]]` is a list of rows.
+    fn parse_matrix_rows(inner: &[Token]) -> Result<Vec<Vec<Node>>, DomainError> {
+        let parts = Self::split_top_level(inner)?;
+        let literals = parts.iter().filter(|p| Self::is_bracket_literal(p)).count();
+
+        let rows = if literals == 0 {
+            vec![Self::parse_elements(inner)?]
+        } else if literals == parts.len() {
+            parts
+                .iter()
+                .map(|p| Self::parse_elements(&p[1..p.len() - 1]))
+                .collect::<Result<Vec<_>, _>>()?
+        } else {
+            return Err(DomainError::generic(
+                "Matrix cannot mix rows and scalar elements",
+            ));
+        };
+
+        let width = rows[0].len();
+        if rows.iter().any(|r| r.len() != width) {
+            return Err(DomainError::generic(
+                "Matrix rows must have the same length",
+            ));
+        }
+        Ok(rows)
+    }
     fn process_token(
         token: &Token,
         prev: Option<&Token>,
