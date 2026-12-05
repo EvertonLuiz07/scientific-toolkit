@@ -1,7 +1,5 @@
-use scientific_toolkit::toolkit::errors::DomainError;
+use scientific_toolkit::toolkit::evaluation::Context;
 use scientific_toolkit::toolkit::parsing::parser::Parser;
-use scientific_toolkit::toolkit::parsing::tree::node::Node;
-
 fn main() {
     println!("========== PARSER DEMO ==========\n");
 
@@ -9,10 +7,12 @@ fn main() {
     let parse_and_eval = |expr: &str| -> f64 {
         let node = Parser::parse(expr.to_string())
             .unwrap_or_else(|err| panic!("Parse error in expression '{}': {:?}", expr, err));
-        eval(&node)
+        let mut ctx = Context::new();
+        node.evaluate(&mut ctx)
             .unwrap_or_else(|err| panic!("Evaluation error in expression '{}': {:?}", expr, err))
+            .as_number()
+            .expect("demo expressions are scalar")
     };
-
     println!("1. Nested math functions:");
     println!(
         "   sin(cos(tan(radians(45)))) = {}",
@@ -137,36 +137,4 @@ fn main() {
 
 fn to_boolean(value: f64) -> bool {
     (value - 1.0).abs() < 0.0001
-}
-
-// Minimal AST evaluator for the nodes returned by the parser.
-// Variables and matrices are not supported yet.
-fn eval(node: &Node) -> Result<f64, DomainError> {
-    match node {
-        Node::Number(n) => Ok(*n),
-        Node::Constant(c) => Ok(c.value()),
-        Node::UnaryMinus(expr) => Ok(-eval(expr)?),
-        Node::LogicalNot(expr) => Ok(if eval(expr)? == 0.0 { 1.0 } else { 0.0 }),
-        Node::Operator(op, left, right) => {
-            let l = eval(left)?;
-            let r = eval(right)?;
-            op.value(l, r)
-        }
-        Node::LogicalOp(op, left, right) => {
-            let l = eval(left)?;
-            let r = eval(right)?;
-            Ok(op.eval(l, r))
-        }
-        Node::Function(func, args) => {
-            let evaluated_args: Vec<f64> = args
-                .iter()
-                .map(eval)
-                .collect::<Result<Vec<f64>, DomainError>>()?;
-            func.eval_scalar(&evaluated_args)
-        }
-        _ => Err(DomainError::generic(format!(
-            "Unsupported node in demo evaluator: {:?}",
-            node
-        ))),
-    }
 }

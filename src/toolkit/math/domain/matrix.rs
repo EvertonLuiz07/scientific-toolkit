@@ -130,10 +130,9 @@ impl Matrix {
             aug.swap(col, pivot_row);
 
             let pivot = aug[col][col];
-            for c in 0..(2 * n) {
-                aug[col][c] /= pivot;
+            for value in aug[col].iter_mut().take(2 * n) {
+                *value /= pivot;
             }
-
             for r in 0..n {
                 if r == col {
                     continue;
